@@ -1,0 +1,4 @@
+PLATFORM=linux
+PLATFORM_NAME=Linux
+DISTROS=ubuntu,debian,fedora,arch,centos
+ARCH=x64,arm64
