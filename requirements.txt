@@ -1,0 +1,4 @@
+psutil>=5.9
+click>=8.0
+rich>=13.0
+flask>=3.0

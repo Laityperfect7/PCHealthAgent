@@ -1,0 +1,56 @@
+{
+    "_comment": "PCHealthAgent 默认配置 - 可通过 pchealth config 命令修改",
+
+    "scan": {
+        "event_log_days": 14,
+        "quick_scan": false,
+        "skip_slow_checks": false
+    },
+
+    "junk": {
+        "min_file_age_days": 7,
+        "min_file_size_mb": 1,
+        "categories": ["temp", "cache", "logs", "downloads", "recycle", "updates", "shortcuts"],
+        "exclude_paths": [],
+        "safe_extensions": [".tmp", ".log", ".cache", ".etl", ".dump", ".old"]
+    },
+
+    "thresholds": {
+        "cpu_percent_warn": 80,
+        "cpu_percent_crit": 95,
+        "memory_percent_warn": 80,
+        "memory_percent_crit": 95,
+        "disk_percent_warn": 80,
+        "disk_percent_crit": 90,
+        "disk_free_gb_warn": 20,
+        "disk_free_gb_crit": 5,
+        "cpu_temp_c_warn": 75,
+        "cpu_temp_c_crit": 90,
+        "driver_age_days_warn": 365,
+        "crash_count_warn": 3,
+        "error_event_count_warn": 10
+    },
+
+    "monitor": {
+        "refresh_seconds": 3,
+        "default_duration_minutes": 10
+    },
+
+    "schedule": {
+        "quick_scan_hours": 4,
+        "full_scan_hour": 3,
+        "full_scan_minute": 0
+    },
+
+    "paths": {
+        "history_dir": null,
+        "report_dir": null
+    },
+
+    "ai": {
+        "provider": "claude",
+        "api_key": "",
+        "model": "",
+        "enabled": false
+    }
+}

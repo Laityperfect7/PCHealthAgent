@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCHealthAgent — 电脑健康管理面板</title>
+<style>
+:root {
+  --bg: #0d1117; --card: #161b22; --border: #30363d;
+  --text: #c9d1d9; --muted: #8b949e;
+  --green: #3fb950; --yellow: #d2991d; --red: #f85149; --blue: #58a6ff;
+  --accent: #1f6feb;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
+header h1 { font-size: 1.3rem; color: var(--blue); white-space: nowrap; }
+header .sub { color: var(--muted); font-size: 0.8rem; }
+nav { display: flex; gap: 4px; background: var(--card); padding: 8px 24px 0; overflow-x: auto; border-bottom: 1px solid var(--border); }
+nav button { background: none; border: none; color: var(--muted); padding: 8px 16px; cursor: pointer; font-size: 0.85rem; border-radius: 6px 6px 0 0; white-space: nowrap; transition: all 0.15s; }
+nav button:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+nav button.active { color: var(--blue); border-bottom: 2px solid var(--blue); background: var(--bg); }
+main { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+.tab { display: none; }
+.tab.active { display: block; }
+
+/* Cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; text-align: center; }
+.card .val { font-size: 2.2rem; font-weight: bold; }
+.card .lbl { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.val.e { color: var(--red); } .val.w { color: var(--yellow); } .val.i { color: var(--blue); } .val.g { color: var(--green); }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.85rem; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Buttons */
+.btn { padding: 8px 20px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text); background: var(--card); transition: all 0.15s; }
+.btn:hover { background: var(--border); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-danger { border-color: var(--red); color: var(--red); }
+.btn-danger:hover { background: rgba(248,81,73,0.1); }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+
+/* Badges */
+.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; }
+.badge-e { background: rgba(248,81,73,0.15); color: var(--red); }
+.badge-w { background: rgba(210,153,29,0.15); color: var(--yellow); }
+.badge-g { background: rgba(63,185,80,0.15); color: var(--green); }
+.badge-i { background: rgba(88,166,255,0.15); color: var(--blue); }
+
+/* Progress bars */
+.progress { width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+.progress-fill.g { background: var(--green); } .progress-fill.y { background: var(--yellow); } .progress-fill.r { background: var(--red); }
+
+/* Monitor */
+.monitor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.monitor-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.monitor-card h3 { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+.monitor-card .value { font-size: 2rem; font-weight: bold; }
+.monitor-card .detail { color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
+
+/* Alert */
+.alert { padding: 12px 16px; border-radius: 6px; margin: 8px 0; font-size: 0.85rem; }
+.alert-e { background: rgba(248,81,73,0.08); border-left: 3px solid var(--red); }
+.alert-w { background: rgba(210,153,29,0.08); border-left: 3px solid var(--yellow); }
+.alert-g { background: rgba(63,185,80,0.08); border-left: 3px solid var(--green); }
+
+/* Spinner */
+.spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Checkbox */
+.chk-group { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+.chk-group label { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; cursor: pointer; }
+.chk-group input[type="checkbox"] { accent-color: var(--blue); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Status dot */
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dot.g { background: var(--green); } .dot.y { background: var(--yellow); } .dot.r { background: var(--red); }
+
+footer { text-align: center; padding: 20px; color: var(--muted); font-size: 0.75rem; border-top: 1px solid var(--border); margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🖥️ PCHealthAgent</h1>
+  <span class="sub">电脑健康管理面板 | {{ platform }}</span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('dashboard')">📊 仪表盘</button>
+  <button onclick="switchTab('scan')">🔍 诊断扫描</button>
+  <button onclick="switchTab('junk')">🗑️ 垃圾扫描</button>
+  <button onclick="switchTab('clean')">🧹 清理</button>
+  <button onclick="switchTab('monitor')">📈 实时监控</button>
+  <button onclick="switchTab('repair')">🔧 修复</button>
+  <button onclick="switchTab('report')">📋 报告</button>
+  <button onclick="switchTab('ai')">🤖 AI 分析</button>
+  <button onclick="switchTab('schedule')">⏰ 定时任务</button>
+</nav>
+
+<main>
+<!-- ====== 仪表盘 ====== -->
+<div id="tab-dashboard" class="tab active">
+  <div class="cards" id="dash-cards">
+    <div class="card"><div class="val" id="dash-total">—</div><div class="lbl">检测项目</div></div>
+    <div class="card"><div class="val e" id="dash-err">—</div><div class="lbl">🔴 严重</div></div>
+    <div class="card"><div class="val w" id="dash-warn">—</div><div class="lbl">🟡 警告</div></div>
+    <div class="card"><div class="val g" id="dash-good">—</div><div class="lbl">✅ 正常</div></div>
+  </div>
+  <div class="monitor-grid" id="dash-monitor"></div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="runScan()">🚀 开始全面诊断</button>
+  </div>
+  <div id="dash-status"></div>
+</div>
+
+<!-- ====== 诊断扫描 ====== -->
+<div id="tab-scan" class="tab">
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="runScan()">🚀 开始诊断</button>
+    <span id="scan-spinner" style="display:none"><span class="spinner"></span>扫描中...</span>
+  </div>
+  <div id="scan-results"></div>
+</div>
+
+<!-- ====== 垃圾扫描 ====== -->
+<div id="tab-junk" class="tab">
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="runJunkScan()">🔍 扫描垃圾文件</button>
+    <span id="junk-spinner" style="display:none"><span class="spinner"></span>扫描中...</span>
+  </div>
+  <div id="junk-results"></div>
+</div>
+
+<!-- ====== 清理 ====== -->
+<div id="tab-clean" class="tab">
+  <div style="margin:12px 0">
+    <label><input type="checkbox" id="clean-dry" checked> 干运行模式（仅预览不删除）</label><br>
+    <label><input type="checkbox" id="clean-auto"> 自动清理安全类别</label>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="runClean()">🧹 执行清理</button>
+    <span id="clean-spinner" style="display:none"><span class="spinner"></span>清理中...</span>
+  </div>
+  <div id="clean-results"></div>
+</div>
+
+<!-- ====== 实时监控 ====== -->
+<div id="tab-monitor" class="tab">
+  <div class="btn-group">
+    <button class="btn btn-primary" id="monitor-start" onclick="startMonitor()">▶️ 开始监控</button>
+    <button class="btn" id="monitor-stop" onclick="stopMonitor()" style="display:none">⏹️ 停止</button>
+    <span id="monitor-status"></span>
+  </div>
+  <div class="monitor-grid" id="monitor-grid"></div>
+</div>
+
+<!-- ====== 修复 ====== -->
+<div id="tab-repair" class="tab">
+  <div class="chk-group">
+    <label><input type="checkbox" value="sfc" checked> SFC 系统文件检查</label>
+    <label><input type="checkbox" value="dism" checked> DISM 映像修复</label>
+    <label><input type="checkbox" value="chkdsk"> chkdsk 磁盘检查</label>
+    <label><input type="checkbox" value="startup"> 启动项优化</label>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="runRepair()">🔧 执行修复</button>
+    <span id="repair-spinner" style="display:none"><span class="spinner"></span>修复中...</span>
+  </div>
+  <div id="repair-results"></div>
+</div>
+
+<!-- ====== 报告 ====== -->
+<div id="tab-report" class="tab">
+  <div class="btn-group">
+    <select id="report-format" style="padding:6px 12px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:6px">
+      <option value="html">HTML 报告</option>
+      <option value="json">JSON 数据</option>
+    </select>
+    <button class="btn btn-primary" onclick="runReport()">📋 生成报告</button>
+  </div>
+  <div id="report-results"></div>
+</div>
+
+<!-- ====== AI 分析 ====== -->
+<div id="tab-ai" class="tab">
+  <div style="margin:12px 0">
+    <label>提供商:
+      <select id="ai-provider" style="padding:6px 12px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:6px">
+        <option value="claude">Anthropic Claude</option>
+        <option value="openai">OpenAI GPT</option>
+        <option value="deepseek">DeepSeek</option>
+      </select>
+    </label>
+    <label style="margin-left:12px">API Key:
+      <input type="password" id="ai-key" placeholder="输入 API Key..." style="width:200px;padding:4px 8px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:4px">
+    </label>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="runAI()">🤖 开始 AI 分析</button>
+    <span id="ai-spinner" style="display:none"><span class="spinner"></span>AI 分析中 (约15-30秒)...</span>
+  </div>
+  <div id="ai-results"></div>
+</div>
+
+<!-- ====== 定时任务 ====== -->
+<div id="tab-schedule" class="tab">
+  <div style="margin:12px 0">
+    <label>快检间隔（小时）: <input type="number" id="sched-interval" value="4" min="1" max="24" style="width:60px;padding:4px 8px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:4px"></label>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="installSchedule()">📥 安装定时任务</button>
+    <button class="btn btn-danger" onclick="uninstallSchedule()">🗑️ 卸载定时任务</button>
+  </div>
+  <div id="schedule-results"></div>
+</div>
+</main>
+
+<footer>PCHealthAgent v1.0 — 全方位电脑健康筛查助手</footer>
+
+<script>
+// ====== Tab 切换 ======
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'monitor') { stopMonitor(); document.getElementById('monitor-grid').innerHTML = ''; }
+}
+
+// ====== 工具函数 ======
+function badge(status) {
+  const map = {good: 'g', info: 'i', warn: 'w', error: 'e'};
+  const label = {good: '正常', info: '信息', warn: '警告', error: '严重'};
+  const c = map[status] || 'i';
+  return `<span class="badge badge-${c}">${label[status] || status}</span>`;
+}
+
+function fmtBytes(b) {
+  if (!b || b === 0) return '0 B';
+  if (b >= 1e9) return (b/1e9).toFixed(1) + ' GB';
+  if (b >= 1e6) return (b/1e6).toFixed(1) + ' MB';
+  if (b >= 1e3) return (b/1e3).toFixed(1) + ' KB';
+  return b + ' B';
+}
+
+function barClass(pct) {
+  if (pct > 90) return 'r';
+  if (pct > 70) return 'y';
+  return 'g';
+}
+
+function progressBar(pct, label) {
+  const c = barClass(pct);
+  return `<div style="display:flex;justify-content:space-between;font-size:0.8rem"><span>${label}</span><span>${pct.toFixed(1)}%</span></div>
+    <div class="progress"><div class="progress-fill ${c}" style="width:${pct}%"></div></div>`;
+}
+
+// ====== 仪表盘 ======
+async function loadDashboard() {
+  const resp = await fetch('/api/scan');
+  const results = await resp.json();
+  let err = 0, warn = 0, info = 0, good = 0;
+  results.forEach(r => {
+    if (r.status === 'error') err++;
+    else if (r.status === 'warn') warn++;
+    else if (r.status === 'info') info++;
+    else good++;
+  });
+  document.getElementById('dash-total').textContent = results.length;
+  document.getElementById('dash-err').textContent = err;
+  document.getElementById('dash-warn').textContent = warn;
+  document.getElementById('dash-good').textContent = good;
+
+  // 实时监控快照
+  try {
+    const mr = await fetch('/api/monitor');
+    const m = await mr.json();
+    document.getElementById('dash-monitor').innerHTML = `
+      <div class="monitor-card">
+        <h3>CPU 使用率</h3>
+        <div class="value" style="color:${m.cpu_percent>80?'var(--red)':'var(--green)'}">${m.cpu_percent}%</div>
+        ${progressBar(m.cpu_percent, 'CPU')}
+      </div>
+      <div class="monitor-card">
+        <h3>内存使用率</h3>
+        <div class="value" style="color:${m.memory.percent>80?'var(--red)':'var(--green)'}">${m.memory.percent}%</div>
+        <div class="detail">${m.memory.used_gb} / ${m.memory.total_gb} GB</div>
+        ${progressBar(m.memory.percent, 'RAM')}
+      </div>
+      <div class="monitor-card">
+        <h3>磁盘使用率</h3>
+        <div class="value" style="color:${m.disk.percent>85?'var(--red)':'var(--green)'}">${m.disk.percent}%</div>
+        <div class="detail">${m.disk.used_gb} / ${m.disk.total_gb} GB</div>
+        ${progressBar(m.disk.percent, 'Disk')}
+      </div>
+      <div class="monitor-card">
+        <h3>网络流量</h3>
+        <div class="value" style="color:var(--blue)">${m.network.recv_mb} MB</div>
+        <div class="detail">↓ 接收 / ↑ ${m.network.sent_mb} MB 发送</div>
+      </div>`;
+  } catch(e) {}
+  document.getElementById('dash-status').innerHTML = `<div class="alert alert-g">✅ 仪表盘已加载 — ${new Date().toLocaleString()}</div>`;
+}
+
+// ====== 诊断扫描 ======
+async function runScan() {
+  document.getElementById('scan-spinner').style.display = '';
+  const resp = await fetch('/api/scan');
+  const results = await resp.json();
+  document.getElementById('scan-spinner').style.display = 'none';
+
+  let html = '<table><tr><th>状态</th><th>检测项目</th><th>结果</th></tr>';
+  results.forEach(r => {
+    html += `<tr><td>${badge(r.status)}</td><td>${r.display_name || r.name || '—'}</td><td>${r.message || '—'}</td></tr>`;
+  });
+  html += '</table>';
+  document.getElementById('scan-results').innerHTML = html;
+
+  // Also update dashboard
+  let err = results.filter(r => r.status === 'error').length;
+  document.getElementById('dash-err').textContent = err;
+}
+
+// ====== 垃圾扫描 ======
+async function runJunkScan() {
+  document.getElementById('junk-spinner').style.display = '';
+  const resp = await fetch('/api/junk');
+  const data = await resp.json();
+  document.getElementById('junk-spinner').style.display = 'none';
+
+  let html = `<div class="alert alert-i">总计: <b>${data.total_count}</b> 个文件, <b>${fmtBytes(data.total_size_bytes)}</b></div>`;
+  html += '<table><tr><th>类别</th><th>文件数</th><th>大小</th></tr>';
+  (data.categories || []).forEach(c => {
+    html += `<tr><td>${c.display_name || '—'}</td><td>${c.total_count || 0}</td><td>${fmtBytes(c.total_size_bytes || 0)}</td></tr>`;
+  });
+  html += '</table>';
+  document.getElementById('junk-results').innerHTML = html;
+}
+
+// ====== 清理 ======
+async function runClean() {
+  document.getElementById('clean-spinner').style.display = '';
+  const dry = document.getElementById('clean-dry').checked;
+  const auto = document.getElementById('clean-auto').checked;
+  const resp = await fetch('/api/clean', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({dry_run: dry, auto_safe: auto})
+  });
+  const data = await resp.json();
+  document.getElementById('clean-spinner').style.display = 'none';
+  const mode = data.dry_run ? '🔍 干运行预览' : '✅ 已清理';
+  document.getElementById('clean-results').innerHTML = `
+    <div class="alert alert-g">${mode}: <b>${data.cleaned_count}</b> 个文件, 释放 <b>${fmtBytes(data.freed_bytes)}</b></div>`;
+}
+
+// ====== 实时监控 ======
+let monitorTimer = null;
+async function startMonitor() {
+  document.getElementById('monitor-start').style.display = 'none';
+  document.getElementById('monitor-stop').style.display = '';
+  document.getElementById('monitor-status').innerHTML = '<span class="spinner"></span> 监控中...';
+
+  async function poll() {
+    try {
+      const resp = await fetch('/api/monitor');
+      const m = await resp.json();
+      document.getElementById('monitor-grid').innerHTML = `
+        <div class="monitor-card">
+          <h3>🖥️ CPU</h3>
+          <div class="value" style="color:${m.cpu_percent>80?'var(--red)':'var(--green)'}">${m.cpu_percent.toFixed(1)}%</div>
+          ${progressBar(m.cpu_percent, 'CPU')}
+        </div>
+        <div class="monitor-card">
+          <h3>🧠 内存</h3>
+          <div class="value" style="color:${m.memory.percent>80?'var(--red)':'var(--green)'}">${m.memory.percent.toFixed(1)}%</div>
+          <div class="detail">${m.memory.used_gb} / ${m.memory.total_gb} GB</div>
+          ${progressBar(m.memory.percent, 'RAM')}
+        </div>
+        <div class="monitor-card">
+          <h3>💾 磁盘</h3>
+          <div class="value" style="color:${m.disk.percent>85?'var(--red)':'var(--green)'}">${m.disk.percent.toFixed(1)}%</div>
+          <div class="detail">${m.disk.used_gb} / ${m.disk.total_gb} GB</div>
+          ${progressBar(m.disk.percent, 'Disk')}
+        </div>
+        <div class="monitor-card">
+          <h3>🌐 网络</h3>
+          <div class="value" style="color:var(--blue)">↓ ${m.network.recv_mb} MB</div>
+          <div class="detail">接收 / ↑ ${m.network.sent_mb} MB 发送</div>
+        </div>
+        <div class="monitor-card">
+          <h3>🌡️ 温度</h3>
+          <div class="value" style="color:${m.temperature&&m.temperature.cpu&&m.temperature.cpu>75?'var(--red)':'var(--green)'}">${m.temperature?.cpu || '—'}°C</div>
+          <div class="detail">更新时间: ${m.timestamp}</div>
+        </div>`;
+    } catch(e) {}
+  }
+  poll();
+  monitorTimer = setInterval(poll, 2000);
+}
+function stopMonitor() {
+  clearInterval(monitorTimer);
+  monitorTimer = null;
+  document.getElementById('monitor-start').style.display = '';
+  document.getElementById('monitor-stop').style.display = 'none';
+  document.getElementById('monitor-status').textContent = '监控已停止';
+}
+
+// ====== 修复 ======
+async function runRepair() {
+  document.getElementById('repair-spinner').style.display = '';
+  const checks = document.querySelectorAll('#tab-repair input[type="checkbox"]:checked');
+  const results = document.getElementById('repair-results');
+  results.innerHTML = '';
+
+  for (const cb of checks) {
+    const comp = cb.value;
+    results.innerHTML += `<div class="alert alert-i"><span class="spinner"></span> 正在执行 ${comp}...</div>`;
+    try {
+      const resp = await fetch('/api/repair/' + comp);
+      const data = await resp.json();
+      const cls = data.success ? 'alert-g' : 'alert-e';
+      results.innerHTML += `<div class="alert ${cls}"><b>${comp}</b>: ${data.output || data.message || '完成'}</div>`;
+    } catch(e) {
+      results.innerHTML += `<div class="alert alert-e"><b>${comp}</b>: 异常 - ${e.message}</div>`;
+    }
+  }
+  document.getElementById('repair-spinner').style.display = 'none';
+}
+
+// ====== 报告 ======
+async function runReport() {
+  const fmt = document.getElementById('report-format').value;
+  const resp = await fetch('/api/report?format=' + fmt);
+  if (fmt === 'html') {
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    document.getElementById('report-results').innerHTML = '<div class="alert alert-g">✅ HTML 报告已在新标签页打开</div>';
+  } else {
+    const data = await resp.json();
+    document.getElementById('report-results').innerHTML = '<pre style="background:var(--card);padding:16px;border-radius:8px;overflow:auto;max-height:400px;font-size:0.8rem">' + JSON.stringify(data, null, 2) + '</pre>';
+  }
+}
+
+// ====== AI 分析 ======
+async function runAI() {
+  document.getElementById('ai-spinner').style.display = '';
+  document.getElementById('ai-results').innerHTML = '';
+  const provider = document.getElementById('ai-provider').value;
+  const api_key = document.getElementById('ai-key').value;
+  const resp = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({provider, api_key})
+  });
+  const data = await resp.json();
+  document.getElementById('ai-spinner').style.display = 'none';
+  if (data.success) {
+    document.getElementById('ai-results').innerHTML = `<div class="alert alert-g"><b>AI 分析完成 (${data.provider}/${data.model})</b></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px;margin-top:8px;white-space:pre-wrap;line-height:1.7">${data.analysis}</div>`;
+  } else {
+    document.getElementById('ai-results').innerHTML = `<div class="alert alert-e"><b>分析失败</b>: ${data.error}</div>`;
+  }
+}
+
+// ====== 定时任务 ======
+async function installSchedule() {
+  const interval = document.getElementById('sched-interval').value;
+  const resp = await fetch('/api/schedule/install', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({interval: parseInt(interval)})
+  });
+  const data = await resp.json();
+  document.getElementById('schedule-results').innerHTML = `<div class="alert alert-${data.success?'g':'e'}">${data.message}</div>`;
+}
+async function uninstallSchedule() {
+  const resp = await fetch('/api/schedule/uninstall', {method: 'POST'});
+  const data = await resp.json();
+  document.getElementById('schedule-results').innerHTML = `<div class="alert alert-${data.success?'g':'e'}">${data.message}</div>`;
+}
+
+// ====== 初始化 ======
+loadDashboard();
+</script>
+</body>
+</html>
